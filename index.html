@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LFM - Revolution Spirit</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --army: #3e4421; --accent: #b91c1c; --bg: #000; --text: #eee; }
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        .login-box { text-align: center; width: 85%; max-width: 400px; }
+        .logo-img { width: 150px; height: 150px; border-radius: 50%; border: 3px solid white; margin-bottom: 30px; background: white; }
+        input { width: 100%; padding: 15px; margin: 10px 0; border-radius: 8px; border: none; background: #222; color: white; box-sizing: border-box; font-size: 16px; text-align: center; }
+        button { background: var(--accent); color: white; padding: 15px; border: none; border-radius: 8px; width: 100%; font-weight: bold; cursor: pointer; font-size: 16px; }
+        .hidden { display: none !important; }
+        #mainContent { background: var(--bg); width: 100%; height: 100vh; position: absolute; top: 0; left: 0; color: white; overflow-y: auto; }
+        .header { background: var(--army); padding: 20px; text-align: center; border-bottom: 3px solid var(--accent); position: sticky; top: 0; }
+        .p-20 { padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-box">
+    <img src="https://i.ibb.co/1000011246/logo.jpg" class="logo-img" alt="LFM Logo">
+    
+    <div id="regForm" class="hidden">
+        <input type="text" id="regName" placeholder="အမည်">
+        <input type="text" id="regSecret" placeholder="လျှို့ဝှက်အမည်">
+        <input type="password" id="regRef" placeholder="Code">
+        <button onclick="doRegister()">REGISTER</button>
+    </div>
+
+    <div id="pinForm">
+        <input type="password" id="pinInput" placeholder="PIN">
+        <button onclick="doLogin()">ENTER</button>
+    </div>
+</div>
+
+<div id="mainContent" class="hidden">
+    <div class="header">
+        <h3 style="margin:0;">THE LAMP OF FOSAUNT MOUNT</h3>
+    </div>
+    <div class="p-20">
+        <h3>မင်္ဂလာပါ၊ <span id="userName"></span></h3>
+        <p>စာရင်းများကို ဤနေရာတွင် ကြည့်နိုင်ပါသည်။</p>
+        <button onclick="location.reload()" style="background: #444; margin-top: 20px;">LOGOUT</button>
+    </div>
+</div>
+
+<script>
+    // Firebase Config
+    const firebaseConfig = { databaseURL: "https://lamp-88a25-default-rtdb.firebaseio.com/" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const DEFAULT_PIN = "2030";
+    let currentUser = JSON.parse(localStorage.getItem('lfm_user'));
+
+    window.onload = function() {
+        if(!currentUser) {
+            document.getElementById('pinForm').classList.add('hidden');
+            document.getElementById('regForm').classList.remove('hidden');
+        }
+    };
+
+    function doRegister() {
+        const name = document.getElementById('regName').value;
+        const secret = document.getElementById('regSecret').value;
+        const ref = document.getElementById('regRef').value;
+        if(!name || !secret) return alert("အမည်များ ဖြည့်ပါ");
+
+        currentUser = { name, secret, isAdmin: (ref === "lfm2025") };
+        localStorage.setItem('lfm_user', JSON.stringify(currentUser));
+        location.reload();
+    }
+
+    function doLogin() {
+        const inputPin = document.getElementById('pinInput').value;
+        
+        // Firebase က PIN ကို စစ်သည်၊ မအောင်မြင်ပါက 2030 ဖြင့် ဝင်ခွင့်ပေးမည်
+        db.ref('settings/password').once('value').then((s) => {
+            const serverPin = s.val() || DEFAULT_PIN;
+            if(inputPin === serverPin) {
+                showApp();
+            } else {
+                alert("မှားယွင်းနေပါသည်။");
+            }
+        }).catch(() => {
+            if(inputPin === DEFAULT_PIN) showApp();
+            else alert("PIN မှားယွင်းနေပါသည်။");
+        });
+    }
+
+    function showApp() {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainContent').classList.remove('hidden');
+        document.getElementById('userName').innerText = currentUser.name;
+    }
+</script>
+</body>
+</html>
